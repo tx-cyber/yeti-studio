@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Yeti Studio</title>
+<meta name="description" content="Give clean water, dress a yeti, make him dance and post it.">
+<meta name="theme-color" content="#ffc60a">
+<meta property="og:title" content="Yeti Studio"><meta property="og:description" content="Give clean water, dress a yeti, make him dance and post it."><meta property="og:image" content="logo.png">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="loading">
+<main id="stage" aria-label="Your yeti. Drag to turn him."><canvas id="view"></canvas><canvas id="words" aria-hidden="true"></canvas></main>
+<header><h1>Yeti Studio</h1><div id="tools"></div></header>
+<div id="rack"></div>
+<aside id="can"><div class="handle" aria-hidden="true"></div><div class="cap" aria-hidden="true"></div><div id="panel"></div></aside>
+<div id="note" role="status" aria-live="polite"></div>
+<div id="wait"><p>Brushing his fur</p></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
