@@ -189,11 +189,9 @@ export function buildDisco(g) {
   { const p = dropShape(0.27).getPoints(40).map((o) => V(o.x - 2.5, o.y + 2.86, -3.55)); p.pop(); put(s, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, true), 90, 0.026, 8, true), plain('#a8f3ff'), 0, 0, 0); const n = plain('#ffb3d4'); put(s, rope([[2.34, 2.66, -3.55], [2.34, 3.18, -3.55]], 0.026, 4), n, 0, 0, 0); put(s, rope([[2.74, 2.58, -3.55], [2.74, 3.1, -3.55]], 0.026, 4), n, 0, 0, 0); put(s, rope([[2.34, 3.18, -3.55], [2.74, 3.1, -3.55]], 0.03, 4), n, 0, 0, 0); for (const [x, y] of [[2.26, 2.64], [2.66, 2.56]]) put(s, ring(0.075, 0.026, 24), n, x, y, -3.55); }
   melt(s);
   const halo = (x, y, z, w, c, k) => put(s, new THREE.PlaneGeometry(w, w), glow(c, k), x, y, z); halo(-2.5, 2.9, -3.5, 2, '#35c8ff', 0.6); halo(2.5, 2.88, -3.5, 2, '#ff4f93', 0.6);
-  // The crowd: more yetis, arms up, seen against the light
-  const y = new THREE.Shape(); y.moveTo(-0.3, -0.2); y.bezierCurveTo(-0.42, 0.4, -0.42, 0.66, -0.3, 0.82); y.bezierCurveTo(-0.52, 0.98, -0.56, 1.24, -0.5, 1.46); y.bezierCurveTo(-0.48, 1.58, -0.34, 1.57, -0.35, 1.44); y.bezierCurveTo(-0.38, 1.24, -0.33, 1.12, -0.22, 1.06); y.bezierCurveTo(-0.25, 1.2, -0.23, 1.3, -0.19, 1.36); y.quadraticCurveTo(-0.29, 1.47, -0.22, 1.66); y.quadraticCurveTo(-0.17, 1.52, -0.09, 1.45); y.quadraticCurveTo(0, 1.5, 0.09, 1.45); y.quadraticCurveTo(0.17, 1.52, 0.22, 1.66); y.quadraticCurveTo(0.29, 1.47, 0.19, 1.36); y.bezierCurveTo(0.23, 1.3, 0.25, 1.2, 0.22, 1.06); y.bezierCurveTo(0.34, 1.1, 0.42, 1.0, 0.52, 1.16); y.bezierCurveTo(0.6, 1.26, 0.7, 1.16, 0.62, 1.06); y.bezierCurveTo(0.52, 0.9, 0.42, 0.86, 0.3, 0.82); y.bezierCurveTo(0.42, 0.66, 0.42, 0.4, 0.3, -0.2);
-  const N = 24, crowd = new THREE.InstancedMesh(new THREE.ShapeGeometry(y, 10), new THREE.MeshBasicMaterial({ side: 2 }), N), q = rng(21), who = Array.from({ length: N }, (_, i) => { const back = i < 13; return [(back ? -5.1 + i * 0.85 : -5 + (i - 13) * 1.0) + (q() - 0.5) * 0.25, back ? -5.6 : -4.7 + q() * 0.3, (back ? 0.86 : 0.8) + q() * 0.2, q() < 0.5 ? -1 : 1, q()]; }); who.forEach((w, i) => crowd.setColorAt(i, new THREE.Color(i < 13 ? '#51209a' : '#1d0745'))); crowd.frustumCulled = false; s.add(crowd);
+  const q = rng(21);
   // Everything above once more in the shiny floor
-  const twin = s.clone(true); twin.scale.y = -1; g.add(twin); twin.traverse((o) => { if (o.isInstancedMesh) { o.instanceMatrix = crowd.instanceMatrix; o.frustumCulled = false; } });
+  const twin = s.clone(true); twin.scale.y = -1; g.add(twin);
   const discs = cones.map(([S, y, r]) => { const o = put(g, new THREE.CylinderGeometry(r * 0.9, r * 0.34, 0.1, 36, 1, true), mat('#4b2a8f', { side: 2, roughness: 0.5 }), 0, 0, 0), c = put(o, ball(r * 0.36, 20), mat('#ffc60a', { roughness: 0.3 }), 0, -0.04, 0); c.scale.y = 0.55; const at = V(0, y, 0.42).applyAxisAngle(V(0, 1, 0), S.rotation.y).add(S.position); o.position.copy(at); o.rotation.set(Math.PI / 2, 0, 0); o.rotation.order = 'YXZ'; o.rotation.y = S.rotation.y; return [o, r]; });
   // Tiles
   const cols = ['#ffc60a', '#19c8f6', '#ff4f8b', '#b6f04a'].map((c) => new THREE.Color(c)), off = new THREE.Color('#3b1a7a'), at = []; for (let x = -7; x <= 7; x++) for (let z = -5; z <= 3; z++) at.push([x * 0.8, z * 0.8, cols[(x * 3 + z * 5 + 80) % 4], (x * 13 + z * 29 + 400) % 7, 0]);
@@ -204,7 +202,6 @@ export function buildDisco(g) {
   return (t, st) => {
     const b = Math.floor(st.beat), f = st.beat - b, kick = Math.exp(-f * 5); U.b.value = st.beat % 997; U.t.value = t;
     at.forEach((o, i) => { const on = (o[3] + b) % 7 < 2 ? 1 : 0; o[4] += (on - o[4]) * 0.22; tiles.setColorAt(i, C.copy(off).lerp(o[2], o[4])); }); tiles.instanceColor.needsUpdate = true;
-    who.forEach(([x, z, k, d, o], i) => { const h = Math.abs(Math.sin((st.beat + o * 0.25) * Math.PI)); M.makeRotationZ(Math.sin((st.beat * 0.5 + o) * Math.PI) * 0.09).scale(Z.set(k * d, k, 1)); M.setPosition(x, 0.02 + h * 0.12, z); crowd.setMatrixAt(i, M); }); Z.set(1, 1, 1); crowd.instanceMatrix.needsUpdate = true;
     heads.forEach(([h, i]) => { h.rotation.z = Math.sin(t * 0.55 + i * 1.7) * 0.38; h.rotation.x = 0.14 + Math.sin(t * 0.4 + i) * 0.16; });
     discs.forEach(([o, r]) => { o.scale.set(1 + kick * 0.05, 1 + kick * 0.9, 1 + kick * 0.05); });
     mirror.rotation.y = t * 0.7;
