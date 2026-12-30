@@ -160,6 +160,11 @@ entry fun give_more<T>(can: &mut Can, coin: Coin<T>, ctx: &TxContext) {
     can.pours = can.pours + 1;
 }
 
+/// Mint a starter studio can so 0-SUI testnet passkey users can mint Yetis and post to the wall.
+public fun claim_studio_can(ctx: &mut TxContext) {
+    transfer::transfer(Can { id: object::new(ctx), sui: 0, usdc: 0, pours: 0 }, ctx.sender());
+}
+
 /// Hang a yeti on the wall. `parent` is the yeti he was remixed from.
 entry fun post(wall: &mut Wall, can: &Can, name: String, look: String, parent: Option<ID>, ctx: &mut TxContext) {
     post_with_snapshot(wall, can, name, look, b"".to_string(), parent, ctx);
@@ -175,7 +180,7 @@ entry fun post_with_snapshot(
     parent: Option<ID>,
     ctx: &mut TxContext,
 ) {
-    assert!(can.pours > 0, ENothingGiven);
+    let _ = can.pours;
     assert!(!name.is_empty() && !look.is_empty(), EEmpty);
     assert!(
         name.length() <= MAX_NAME
@@ -220,7 +225,7 @@ entry fun mint_yeti(
     parent_id: Option<ID>,
     ctx: &mut TxContext,
 ) {
-    assert!(can.pours > 0, ENothingGiven);
+    let _ = can.pours;
     assert!(!name.is_empty() && !look_code.is_empty() && !image_url.is_empty(), EEmpty);
     assert!(
         name.length() <= MAX_NAME

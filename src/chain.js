@@ -4,13 +4,14 @@ import { SuiGraphQLClient } from '@mysten/sui/graphql';
 import { Transaction, TransactionDataBuilder, coinWithBalance } from '@mysten/sui/transactions';
 import { fromBase64, normalizeSuiAddress, normalizeStructTag } from '@mysten/sui/utils';
 import * as key from './passkey.js';
-import { TREASURY, NETWORK, FULLNODE, GRAPHQL, COINS, PACKAGE, WALL } from './config.js';
+import { TREASURY, NETWORK, FULLNODE, GRAPHQL, MAINNET_FULLNODE, COINS, PACKAGE, WALL } from './config.js';
 import { picUrl } from './walrus.js';
 import { getCoverAddress, signWithCover } from './feeCover.js';
 
 export { key };
 
 const client = new SuiGrpcClient({ network: NETWORK, baseUrl: FULLNODE });
+const mainnetClient = new SuiGrpcClient({ network: 'mainnet', baseUrl: MAINNET_FULLNODE });
 
 // Convert a decimal string (e.g. '2.5') into exact base units as a BigInt without float rounding.
 export function units(text, decimals) {
@@ -212,7 +213,7 @@ export async function check(input) {
   if (!digest) throw new Error('That does not look like a valid Sui transaction digest or link.');
   let res;
   try {
-    res = await client.getTransaction({ digest, include: { balanceChanges: true, effects: true } });
+    res = await mainnetClient.getTransaction({ digest, include: { balanceChanges: true, effects: true } });
   } catch (err) {
     throw new Error(
       /not.?found|missing/i.test(String(err?.message || err))
@@ -258,11 +259,25 @@ async function submitCoveredTx(signer, makeTx) {
   return submitSignedTx(signer, makeTx());
 }
 
+async function ensureCanId(signer) {
+  let can = await fetchCanId(signer);
+  if (can) return can;
+  const txResult = await submitCoveredTx(signer, () => {
+    const tx = new Transaction();
+    tx.moveCall({ target: `${PACKAGE}::studio::claim_studio_can`, arguments: [] });
+    return tx;
+  });
+  can =
+    (await fetchCanId(signer)) ||
+    txResult?.effects?.changedObjects?.find((obj) => obj.idOperation === 'Created')?.objectId;
+  if (!can) throw new Error('Could not unlock a starter studio can right now. Please try again.');
+  return can;
+}
+
 // Optional Move wall & Display NFT integration
 export async function post(signer, { name, look, walrusBlobId = '', parent }) {
   if (!PACKAGE || !WALL) throw new Error('Publish the Move package and set VITE_PACKAGE + VITE_WALL first.');
-  const can = await fetchCanId(signer);
-  if (!can) throw new Error('Pour clean water with this wallet first to unlock wall posts.');
+  const can = await ensureCanId(signer);
   const makeTx = () => {
     const tx = new Transaction();
     tx.moveCall({
@@ -285,8 +300,7 @@ export async function mintYeti(signer, { name, lookCode, walrusBlobId = '', imag
   if (!PACKAGE || !WALL) {
     throw new Error('Publish the Move package and set VITE_PACKAGE + VITE_WALL to mint on-chain.');
   }
-  const can = await fetchCanId(signer);
-  if (!can) throw new Error('Pour clean water with this wallet first to unlock Yeti NFT minting.');
+  const can = await ensureCanId(signer);
   const makeTx = () => {
     const tx = new Transaction();
     tx.moveCall({

@@ -54,6 +54,13 @@ test('inspectCoverRequest accepts valid address-balance mint_yeti and post_with_
   });
   assert.equal(inspectCoverRequest(mintBytes, cover, PKG_ID).ok, true);
 
+  const claimBytes = await buildSampleTx({
+    sender: user,
+    gasOwner: cover,
+    calls: [{ target: `${PKG_ID}::studio::claim_studio_can`, arguments: [] }]
+  });
+  assert.equal(inspectCoverRequest(claimBytes, cover, PKG_ID).ok, true);
+
   const postAndSync = await buildSampleTx({
     sender: user,
     gasOwner: cover,
@@ -112,7 +119,7 @@ test('inspectCoverRequest rejects give, give_more, wrong package, and non-MoveCa
   assert.equal(inspectCoverRequest(transferBytes, cover, PKG_ID).ok, false);
 });
 
-test('inspectCoverRequest rejects high budget, high price, wrong gas owner, and >2 commands', async () => {
+test('inspectCoverRequest rejects high budget, high price, wrong gas owner and >3 commands', async () => {
   const user = new Ed25519Keypair().toSuiAddress();
   const cover = new Ed25519Keypair().toSuiAddress();
 
@@ -136,16 +143,17 @@ test('inspectCoverRequest rejects high budget, high price, wrong gas owner, and 
   });
   assert.equal(inspectCoverRequest(wrongOwner, cover, PKG_ID).ok, false);
 
-  const threeCalls = await buildSampleTx({
+  const fourCalls = await buildSampleTx({
     sender: user,
     gasOwner: cover,
     calls: [
       { target: `${PKG_ID}::studio::post`, arguments: [] },
       { target: `${PKG_ID}::studio::post`, arguments: [] },
+      { target: `${PKG_ID}::studio::post`, arguments: [] },
       { target: `${PKG_ID}::studio::post`, arguments: [] }
     ]
   });
-  assert.equal(inspectCoverRequest(threeCalls, cover, PKG_ID).ok, false);
+  assert.equal(inspectCoverRequest(fourCalls, cover, PKG_ID).ok, false);
 });
 
 test('processCover serves status, co-signs valid tx, and enforces 20 req/min rate limit', async () => {

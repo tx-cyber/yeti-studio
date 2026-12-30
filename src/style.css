@@ -31,6 +31,19 @@ h1 { text-transform: uppercase; font: 400 25px/1 var(--big); font-variation-sett
 .cap { position: absolute; left: 42px; top: -27px; width: 74px; height: 30px; border-radius: 9px 9px 3px 3px; background: repeating-linear-gradient(90deg, #17210f 0 6px, #34402a 6px 8px); }
 #panel { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 22px 20px 24px; border-radius: inherit; overflow: hidden; }
 #panel > .in { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.wallet-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 15px; background: var(--cell); font-size: 13.5px; font-weight: 700; flex: none; }
+.wallet-bar.on { background: #fff; }
+.wallet-tag { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wallet-id { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wallet-dot { width: 8px; height: 8px; border-radius: 50%; background: #13a56b; flex: none; }
+.wallet-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.wallet-link { color: var(--water); text-decoration: none; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.wallet-link:hover { text-decoration: underline; }
+.wallet-btn { min-height: 32px; padding: 0 11px; border-radius: 11px; background: var(--ink); color: #fff; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.wallet-btn:hover { background: #26351b; }
+.wallet-btn[disabled] { opacity: .55; cursor: default; }
+.wallet-btn.pale { background: var(--cell); color: var(--ink); }
+.wallet-btn.pale:hover { background: #ffeca6; }
 h2 { text-transform: uppercase; font: 400 26px/1.04 var(--big); font-variation-settings: 'YEAR' 1979; text-wrap: balance; }
 #panel p { text-wrap: pretty; }
 .go { width: 100%; min-height: 56px; border-radius: 18px; background: var(--ink); color: #fff; font-weight: 700; font-size: 19px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; }

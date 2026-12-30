@@ -4,11 +4,11 @@ import { fromBase64, normalizeSuiAddress } from '@mysten/sui/utils';
 
 const MAX_BUDGET = 40_000_000n;
 const MAX_GAS_PRICE = 10_000n;
-const MAX_COMMANDS = 2;
+const MAX_COMMANDS = 3;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 20;
 
-const COVERED_CALLS = new Set(['post', 'post_with_snapshot', 'mint_yeti', 'sync_remixes']);
+const COVERED_CALLS = new Set(['claim_studio_can', 'post', 'post_with_snapshot', 'mint_yeti', 'sync_remixes']);
 
 const hitsByOrigin = new Map();
 

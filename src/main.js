@@ -79,10 +79,27 @@ const want = {};
 
 // ---------------------------------------------------------------- panel
 let view = '';
+const shortAddr = (a) => (a ? a.slice(0, 6) + '…' + a.slice(-4) : '');
+function walletBar() {
+  if (S.who) {
+    return h('div', { class: 'wallet-bar on' },
+      h('span', { class: 'wallet-id' }, h('i', { class: 'wallet-dot' }), h('code', {}, shortAddr(S.who.address))),
+      h('div', { class: 'wallet-actions' },
+        h('a', { class: 'wallet-link', href: `https://suiscan.xyz/testnet/account/${S.who.address}`, target: '_blank', rel: 'noopener' }, 'SuiScan ↗'),
+        h('button', { class: 'wallet-btn pale', onclick: signOutPasskey }, 'Sign out')
+      )
+    );
+  }
+  return h('div', { class: 'wallet-bar' },
+    h('span', { class: 'wallet-tag' }, 'Sui Passkey · 0 SUI gas'),
+    h('button', { class: 'wallet-btn', disabled: !!S.busy, onclick: connectPasskey }, 'Connect Passkey')
+  );
+}
 function draw() {
   const keep = panel.querySelector('.scroll')?.scrollTop, chips = panel.querySelector('.chips')?.scrollLeft, same = view === S.view + S.tab + S.slot + S.part, had = document.activeElement?.getAttribute?.('aria-label');
   view = S.view + S.tab + S.slot + S.part;
-  panel.replaceChildren(h('div', { class: 'in' }, VIEWS[S.view]()));
+  const topBar = ['give', 'dress', 'share', 'wall'].includes(S.view) ? walletBar() : null;
+  panel.replaceChildren(h('div', { class: 'in' }, topBar, VIEWS[S.view]()));
   if (same && keep) panel.querySelector('.scroll').scrollTop = keep;
   if (panel.querySelector('.chips')) panel.querySelector('.chips').scrollLeft = chips || 0;
   if (had) [...panel.querySelectorAll('[aria-label]')].find((e) => e.getAttribute('aria-label') === had)?.focus({ preventScroll: true });
@@ -124,7 +141,7 @@ const VIEWS = {
   },
   pay() {
     if (S.pay === 'unsure') return [h('h2', {}, 'Confirming on Sui…'), h('p', {}, 'Your signed donation was submitted, but Sui hasn’t finalized it yet. No need to resend; check status below.'), error(), go(S.busy || 'Check transaction', recheck, { off: S.busy }), h('p', { class: 'fine' }, 'Safe to close this tab. Your pending transfer is saved locally and checked when you return.')];
-    const back = h('button', { class: 'quiet', disabled: !!S.busy && !!S.who && S.pay === 'key' && !!S.balances, style: 'align-self:flex-start', onclick: () => { turn++; S.busy = ''; S.who = null; visit('give'); } }, 'Back');
+    const back = h('button', { class: 'quiet', disabled: !!S.busy && !!S.who && S.pay === 'key' && !!S.balances, style: 'align-self:flex-start', onclick: () => { turn++; S.busy = ''; visit('give'); } }, 'Back');
     if (S.pay === 'proof') {
       const box = h('textarea', { rows: 3, 'aria-label': 'Transaction link or digest', placeholder: 'suiscan.xyz/mainnet/tx/…', oninput: (e) => { S.proof = e.target.value; } }, S.proof || '');
       return [h('h2', {}, 'Already donated?'), h('p', {}, 'Paste your Sui mainnet transaction link or digest. We’ll verify the clean-water transfer and unlock the studio.'), box, error(), go(S.busy || 'Verify transaction', async () => { const v = box.value; await busy('Verifying on Sui…', async () => { const c = await chain(), r = await c.check(v); await thanks(r); }); }, { off: S.busy }), back];
@@ -182,10 +199,10 @@ share() {
         ),
         S.mint.blobId && h('div', { class: 'row split' },
           h('a', { class: 'quiet', href: S.mint.imageUrl, target: '_blank', rel: 'noopener' }, 'Open Walrus PNG'),
-          S.mint.digest && h('a', { class: 'quiet', href: `https://suiscan.xyz/mainnet/tx/${S.mint.digest}`, target: '_blank', rel: 'noopener' }, 'View on Suiscan')
+          S.mint.digest && h('a', { class: 'quiet', href: `https://suiscan.xyz/testnet/tx/${S.mint.digest}`, target: '_blank', rel: 'noopener' }, 'View on Suiscan')
         )
       ),
-      WALL_OPEN && h('div', { class: 'two' }, S.gave && go(S.busy || 'Hang on the Wall', onWall, { class: 'pale', off: S.busy }), go('Browse Yeti Wall', openWall, { class: 'pale', off: S.busy })),
+      WALL_OPEN && h('div', { class: 'two' }, go(S.busy || 'Hang on the Wall', onWall, { class: 'pale', off: S.busy }), go('Browse Yeti Wall', openWall, { class: 'pale', off: S.busy })),
       error(),
       h('button', { class: 'quiet', onclick: () => visit('dress') }, 'Back to the wardrobe')
     ];
@@ -256,13 +273,31 @@ async function busy(text, f) {
   if (mine !== turn) return; // User navigated back while the async operation was running.
   S.busy = ''; S.error = bad; draw();
 }
+function signOutPasskey() {
+  S.who = null; S.balances = null; S.holds = null;
+  try { localStorage.removeItem('yeti-studio-key'); } catch { /* private window */ }
+  say('Signed out of Passkey wallet.');
+  draw();
+}
+async function connectPasskey() {
+  if (!isSecureContext) { S.error = 'Passkey wallets require HTTPS (or localhost). Open Yeti Studio over a secure URL.'; return draw(); }
+  if (!canKey()) { S.error = "Passkey sign-in isn't available in this browser."; return draw(); }
+  await busy('Connecting passkey…', async (still) => {
+    const c = await chain();
+    const who = c.key.restoreKey() || (hasKey() ? await c.key.recoverKey() : await c.key.createKey());
+    if (!still()) return;
+    S.who = who;
+    say('Passkey connected: ' + shortAddr(who.address));
+  });
+}
 async function startGiving() {
   const c0 = COINS[S.coin]; if (!good() || (S.amount.split('.')[1] || '').length > c0.decimals) { S.error = 'Enter a plain number like 3 or 2.5.'; return draw(); }
   if (!isSecureContext) { S.error = 'Passkey wallets require HTTPS (or localhost). Open Yeti Studio over a secure URL.'; return draw(); }
-  S.pay = 'key'; S.short = true; S.who = null; visit('pay');
+  S.pay = 'key'; S.short = true; visit('pay');
   chain().catch(() => {});
   if (!canKey()) { S.error = "Passkey sign-in isn't available in this browser."; return draw(); }
-  if (hasKey()) await unlock((c) => c.key.restoreKey() || c.key.recoverKey());
+  if (S.who) await unlock(() => S.who);
+  else if (hasKey()) await unlock((c) => c.key.restoreKey() || c.key.recoverKey());
 }
 // Refresh on-chain balances for the active signer and check whether they cover the donation.
 async function refreshBalances(c) { S.balances = await c.loadBalances(S.who).catch((e) => { console.error(e); throw new Error('Could not reach Sui right now. Try again in a moment.'); }); S.holds = { SUI: c.show(S.balances.SUI, 'SUI'), USDC: c.show(S.balances.USDC, 'USDC') }; return c.affords(S.balances, S.coin, S.amount); }
@@ -272,7 +307,7 @@ function watch() {
   clearTimeout(peek); if (S.view !== 'pay' || S.pay !== 'fill') return;
   peek = setTimeout(async () => { if (S.view === 'pay' && S.pay === 'fill' && !S.busy && !document.hidden) { const prev = JSON.stringify(S.holds); try { const deficit = await refreshBalances(await chain()); if (S.short && !deficit) { S.pay = 'key'; say('Funds received. Ready to pour!'); } if (S.pay !== 'fill' || (JSON.stringify(S.holds) !== prev && document.activeElement?.tagName !== 'INPUT')) draw(); } catch { /* retry on next poll */ } } watch(); }, 5000);
 }
-const myWallet = () => { S.pay = 'key'; S.short = false; S.who = null; visit('pay'); return unlock((c) => c.key.restoreKey() || c.key.recoverKey()); };
+const myWallet = () => { S.pay = 'key'; S.short = false; visit('pay'); return unlock((c) => S.who || c.key.restoreKey() || c.key.recoverKey()); };
 const pay = () => { beat.wake(); const { coin, amount, who, balances } = S; return busy('Confirm the passkey prompt…', async () => { const c = await chain(); try { await thanks(await c.give(who, balances, coin, amount)); } catch (e) { if (e instanceof c.Unsure) S.pay = 'unsure'; throw e; } }); };
 const recheck = () => busy('Checking Sui…', async () => { const r = await (await chain()).again(); if (r) await thanks(r); else visit('give'); });
 async function thanks(gave) {
@@ -300,31 +335,43 @@ const mintNft = () => busy('Uploading snapshot to Walrus…', async (still) => {
   if (!still()) return;
   const lookCode = encode(S.look, S.by, S.from === 'someone' ? '' : S.from);
   const nftName = S.by ? `${S.by}’s Yeti` : 'Yeti Studio Creation';
-  if (!WALL_OPEN || !S.gave) {
+  if (!WALL_OPEN) {
     S.mint = { name: nftName, lookCode, blobId: up.blobId, imageUrl: up.imageUrl, offline: up.offline, note: up.error || '', digest: '' };
     say(up.ok ? 'Snapshot stored on Walrus! Configure VITE_PACKAGE to mint on-chain.' : 'Snapshot preview ready (Walrus offline).');
     return;
   }
-  S.busy = 'Confirm passkey to mint NFT…'; draw();
   const c = await chain();
   S.who ||= c.key.restoreKey();
-  if (!S.who) throw new Error('Sign in with your Passkey wallet first to mint your Yeti NFT.');
+  if (!S.who) {
+    if (!canKey()) throw new Error("Passkey sign-in isn't available in this browser.");
+    S.busy = 'Create or confirm passkey…'; draw();
+    S.who = await c.key.createKey();
+    if (!still()) return;
+  }
   if (!up.ok) throw new Error(up.error || 'Walrus upload failed. Try again in a moment.');
+  S.busy = 'Confirm passkey to mint NFT…'; draw();
   const { digest, nftId } = await c.mintYeti(S.who, { name: nftName, lookCode, walrusBlobId: up.blobId, imageUrl: up.imageUrl, parentId: S.parentId });
   if (!still()) return;
   S.mint = { name: nftName, lookCode, blobId: up.blobId, imageUrl: up.imageUrl, offline: false, digest, nftId };
   say('Yeti NFT minted to your Passkey wallet!');
 });
-const onWall = () => busy('Uploading snapshot & posting…', async () => {
+const onWall = () => busy('Uploading snapshot & posting…', async (still) => {
   const c = await chain();
   S.who ||= c.key.restoreKey();
-  if (!S.who) throw new Error('Donate with your passkey wallet first to post to the wall.');
+  if (!S.who) {
+    if (!canKey()) throw new Error("Passkey sign-in isn't available in this browser.");
+    S.busy = 'Create or confirm passkey…'; draw();
+    S.who = await c.key.createKey();
+    if (!still()) return;
+  }
   let walrusBlobId = '';
   if (stage && !stage.clip) {
     const { blob } = await snapshot(stage, yeti, S.look, snapOpt());
     const up = await savePicture(blob);
     if (up.ok) walrusBlobId = up.blobId;
   }
+  if (!still()) return;
+  S.busy = 'Confirm passkey to post…'; draw();
   await c.post(S.who, { name: S.by || 'Yeti', look: encode(S.look, S.by, S.from), walrusBlobId, parent: S.parentId });
   say('Posted to the Yeti Wall with your Walrus snapshot!');
 });
@@ -412,6 +459,9 @@ function quality(dt, gap) {
 
 async function start() {
   draw(); tools();
+  if (hasKey()) {
+    chain().then((c) => { const who = c.key.restoreKey(); if (who && !S.who) { S.who = who; draw(); } }).catch(() => {});
+  }
   const models = await loadModels(bin);
   stage = new Stage($('view'), { low: phone });
   yeti = new Yeti(models, { layers: STEPS[0][0] });

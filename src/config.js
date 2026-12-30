@@ -1,9 +1,10 @@
 // Where the water money goes. Checked on donate.lofifoundation.com on 25 December 2026.
 export const TREASURY = '0xb1a99b2135e594ed62506352a79362a146dda11398cacb187cb42533b66ce69c';
 export const FOUNDATION = 'https://donate.lofifoundation.com';
-export const NETWORK = 'mainnet';
-export const FULLNODE = 'https://fullnode.mainnet.sui.io:443';
-export const GRAPHQL = 'https://graphql.mainnet.sui.io/graphql';
+export const NETWORK = 'testnet';
+export const FULLNODE = 'https://fullnode.testnet.sui.io:443';
+export const GRAPHQL = 'https://graphql.testnet.sui.io/graphql';
+export const MAINNET_FULLNODE = 'https://fullnode.mainnet.sui.io:443';
 export const COINS = {
   SUI: { type: '0x2::sui::SUI', decimals: 9, amounts: [1, 3, 5, 10, 25], start: 3, max: 25 },
   USDC: { type: '0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC', decimals: 6, amounts: [1, 3, 5, 10, 25], start: 3, max: 25 }

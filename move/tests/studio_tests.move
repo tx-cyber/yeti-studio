@@ -165,3 +165,50 @@ fun mint_yeti_rejects_unknown_parent() {
     ts::return_shared(wall);
     s.end();
 }
+
+#[test]
+fun starter_studio_can_unlocks_mint_and_wall() {
+    let mut s = ts::begin(ANN);
+    studio::init_for_testing(s.ctx());
+
+    s.next_tx(ANN);
+    studio::claim_studio_can(s.ctx());
+
+    s.next_tx(ANN);
+    let mut wall = s.take_shared<Wall>();
+    let can = s.take_from_sender<Can>();
+    let (sui_amt, usdc_amt) = studio::given(&can);
+    assert!(sui_amt == 0 && usdc_amt == 0);
+
+    studio::mint_yeti(
+        &mut wall,
+        &can,
+        b"Free Mint Yeti".to_string(),
+        b"look-starter".to_string(),
+        b"blob-starter".to_string(),
+        b"https://aggregator.walrus-testnet.walrus.space/v1/blobs/blob-starter".to_string(),
+        option::none(),
+        s.ctx(),
+    );
+    studio::post_with_snapshot(
+        &mut wall,
+        &can,
+        b"Free Wall Yeti".to_string(),
+        b"look-wall".to_string(),
+        b"blob-wall".to_string(),
+        option::none(),
+        s.ctx(),
+    );
+    s.return_to_sender(can);
+
+    s.next_tx(ANN);
+    let nft = s.take_from_sender<YetiNFT>();
+    let yeti = s.take_from_sender<Yeti>();
+    assert!(*studio::nft_name(&nft) == b"Free Mint Yeti".to_string());
+    assert!(studio::remixes(&wall, object::id(&nft)) == 0);
+    assert!(studio::remixes(&wall, object::id(&yeti)) == 0);
+    s.return_to_sender(nft);
+    s.return_to_sender(yeti);
+    ts::return_shared(wall);
+    s.end();
+}
