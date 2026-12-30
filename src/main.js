@@ -139,7 +139,7 @@ const VIEWS = {
       h('div', { class: 'two' },
         open()
           ? go('Back to Studio', () => visit('dress'), { class: 'pale' })
-          : go('Practice Pour (Free)', practice, { class: 'pale' }),
+          : go('Style Yeti', practice, { class: 'pale' }),
         go('Verify Past Tx', () => { S.pay = 'proof'; visit('pay'); }, { class: 'pale' })
       ),
       h('p', { class: 'fine' }, 'Sent directly on-chain to the Lofi Foundation’s ', h('a', { href: FOUNDATION, target: '_blank', rel: 'noopener', style: 'color:inherit;font-weight:700' }, 'clean-water fund'), '. Connect a Passkey to mint your 3D Yeti NFT or post to the Yeti Wall (0 SUI gas).')
