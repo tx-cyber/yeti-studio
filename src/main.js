@@ -85,14 +85,15 @@ function walletBar() {
     return h('div', { class: 'wallet-bar on' },
       h('span', { class: 'wallet-id' }, h('i', { class: 'wallet-dot' }), h('code', {}, shortAddr(S.who.address))),
       h('div', { class: 'wallet-actions' },
+        WALL_OPEN && S.view !== 'wall' && h('button', { class: 'wallet-btn pale', onclick: openWall }, 'Yeti Wall'),
         h('a', { class: 'wallet-link', href: `https://suiscan.xyz/testnet/account/${S.who.address}`, target: '_blank', rel: 'noopener' }, 'SuiScan ↗'),
         h('button', { class: 'wallet-btn pale', onclick: signOutPasskey }, 'Sign out')
       )
     );
   }
   return h('div', { class: 'wallet-bar' },
-    h('span', { class: 'wallet-tag' }, 'Sui Passkey · 0 SUI gas'),
-    h('button', { class: 'wallet-btn', disabled: !!S.busy, onclick: connectPasskey }, 'Connect Passkey')
+    h('span', { class: 'wallet-tag' }, 'Passkey · Mint NFT & Wall (0 SUI)'),
+    h('button', { class: 'wallet-btn', disabled: !!S.busy, onclick: connectPasskey }, 'Connect')
   );
 }
 function draw() {
@@ -135,11 +136,13 @@ const VIEWS = {
       h('div', { class: 'row' }, h('div', { class: 'pair' }, Object.keys(COINS).map((c) => h('button', { 'aria-pressed': on(c === S.coin), onclick: () => { S.coin = c; draw(); } }, c))), h('input', { class: 'own', inputmode: 'decimal', 'aria-label': 'Custom donation amount', value: S.amount, maxlength: 12, oninput: (e) => { const v = e.target.value.trim(); S.amount = /^\d+,\d{1,2}$/.test(v) ? v.replace(',', '.') : v; if (S.error) { S.error = ''; panel.querySelector('.bad')?.remove(); } g.put(); } })),
       error(),
       go(giveText(), startGiving, { class: 'give' }),
-      open()
-        ? go('Back to 3D Studio', () => visit('dress'), { class: 'pale' })
-        : go('Practice Pour · Enter Studio (Free)', practice, { class: 'pale' }),
-      h('p', { class: 'fine' }, 'Sent directly on-chain to the Lofi Foundation’s ', h('a', { href: FOUNDATION, target: '_blank', rel: 'noopener', style: 'color:inherit;font-weight:700' }, 'clean-water fund'), '. Non-custodial studio. Independent community build, not affiliated with the Foundation.'),
-      h('div', { class: 'row split' }, h('button', { class: 'quiet', onclick: () => { S.pay = 'proof'; visit('pay'); } }, 'Verify a past tx'), hasKey() && h('button', { class: 'quiet', onclick: myWallet }, 'My wallet'))
+      h('div', { class: 'two' },
+        open()
+          ? go('Back to Studio', () => visit('dress'), { class: 'pale' })
+          : go('Practice Pour (Free)', practice, { class: 'pale' }),
+        go('Verify Past Tx', () => { S.pay = 'proof'; visit('pay'); }, { class: 'pale' })
+      ),
+      h('p', { class: 'fine' }, 'Sent directly on-chain to the Lofi Foundation’s ', h('a', { href: FOUNDATION, target: '_blank', rel: 'noopener', style: 'color:inherit;font-weight:700' }, 'clean-water fund'), '. Connect a Passkey to mint your 3D Yeti NFT or post to the Yeti Wall (0 SUI gas).')
     ];
   },
   pay() {
